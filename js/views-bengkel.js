@@ -629,20 +629,107 @@
     w.StrukUI.editor(box, { aksi: aksiFn, segarkan: segarkanFn });
   }
 
-  /* ================= 12. PENGATURAN, MASTER JASA, AKUN, AUDIT & MIGRASI ================= */
+  /* ================= 12. PENGATURAN, LOGIN GMAIL, MASTER JASA, AKUN, AUDIT & MIGRASI ================= */
+  function openUserModal(existing, isOwner, onSaved) {
+    var back = document.createElement('div');
+    back.className = 'modal-backdrop';
+    var rolesOpts = isOwner
+      ? ['Owner', 'Admin', 'Mekanik']
+      : ['Admin', 'Mekanik'];
+    var curRole = (existing && existing.role) || 'Mekanik';
+    back.innerHTML =
+      '<div class="modal-box"><div class="modal-head">' +
+      '<h3>' + (existing ? ('Edit Pengguna — ' + esc(existing.username)) : 'Tambah Akun Pengguna') + '</h3>' +
+      '<button class="icon-btn" id="umX">' + w.ikon('x', 18) + '</button></div>' +
+      '<form id="umForm" style="display:grid;gap:12px;">' +
+      '  <div class="grid-2">' +
+      '    <div class="field"><label>Username *</label><input class="input" id="umUser" value="' + esc((existing && existing.username) || '') + '" placeholder="huruf kecil tanpa spasi" required></div>' +
+      '    <div class="field"><label>Nama Lengkap *</label><input class="input" id="umNama" value="' + esc((existing && existing.nama) || '') + '" placeholder="Nama Staf / Mekanik" required></div>' +
+      '  </div>' +
+      '  <div class="grid-2">' +
+      '    <div class="field"><label>Email Gmail (untuk Login Google)</label><input class="input" type="email" id="umEmail" value="' + esc((existing && existing.email) || '') + '" placeholder="nama@gmail.com"></div>' +
+      '    <div class="field"><label>No. WhatsApp</label><input class="input" id="umWa" value="' + esc((existing && existing.no_wa) || '') + '" placeholder="0812xxxxxxxx" inputmode="tel"></div>' +
+      '  </div>' +
+      '  <div class="grid-3">' +
+      '    <div class="field"><label>Peran *</label><select class="select" id="umRole">' +
+      rolesOpts.map(function (rl) { return '<option value="' + rl + '"' + (curRole === rl ? ' selected' : '') + '>' + rl + '</option>'; }).join('') +
+      '    </select></div>' +
+      '    <div class="field"><label>Gaji Pokok (Rp)</label><input class="input" type="number" min="0" id="umGp" value="' + esc(existing ? existing.gaji_pokok : 0) + '"></div>' +
+      '    <div class="field"><label>Komisi Default (%)</label><input class="input" type="number" min="0" max="100" id="umKm" value="' + esc(existing ? existing.persen_komisi_default : 0) + '"></div>' +
+      '  </div>' +
+      '  <div class="grid-2">' +
+      '    <div class="field"><label>' + (existing ? 'Reset Kata Sandi (opsional, min. 6)' : 'Kata Sandi (kosong = otomatis)') + '</label><input class="input" type="password" id="umPass" placeholder="' + (existing ? 'Kosongkan bila tidak diubah' : 'Kosongkan untuk sandi acak') + '"></div>' +
+      '    <div class="field"><label>Status Akun</label><label class="switch" style="height:42px;"><input type="checkbox" id="umAktif"' + (!existing || existing.aktif ? ' checked' : '') + '><span class="slider"></span>Aktif</label></div>' +
+      '  </div>' +
+      '  <div id="umErr" class="err-msg"></div>' +
+      '  <div class="row" style="justify-content:flex-end;">' +
+      '    <button type="button" class="btn" id="umCancel">Batal</button>' +
+      '    <button type="submit" class="btn primary pill" id="umSave">Simpan Pengguna</button>' +
+      '  </div>' +
+      '</form></div>';
+    document.getElementById('modalRoot').appendChild(back);
+    var close = function () { back.remove(); };
+    back.querySelector('#umX').onclick = close;
+    back.querySelector('#umCancel').onclick = close;
+    back.addEventListener('click', function (e) { if (e.target === back) close(); });
+
+    back.querySelector('#umForm').onsubmit = function (e) {
+      e.preventDefault();
+      var err = back.querySelector('#umErr');
+      err.textContent = '';
+      var btn = back.querySelector('#umSave');
+      btn.disabled = true; btn.textContent = 'Menyimpan...';
+      w.T('users.save', {
+        id_user: existing ? existing.id_user : '',
+        username: back.querySelector('#umUser').value.trim(),
+        nama: back.querySelector('#umNama').value.trim(),
+        email: back.querySelector('#umEmail').value.trim(),
+        no_wa: back.querySelector('#umWa').value.trim(),
+        role: back.querySelector('#umRole').value,
+        gaji_pokok: Number(back.querySelector('#umGp').value) || 0,
+        persen_komisi_default: Number(back.querySelector('#umKm').value) || 0,
+        password: back.querySelector('#umPass').value.trim(),
+        aktif: back.querySelector('#umAktif').checked
+      }).then(function (res) {
+        if (existing) {
+          toast('Akun ' + res.username + ' berhasil diperbarui!', 'ok');
+        } else {
+          toast('Akun dibuat! Sandi sementara: ' + (res.sandiSementara || '(sesuai input)'), 'ok');
+        }
+        close();
+        if (onSaved) onSaved();
+      }).catch(function (ex) {
+        err.textContent = ex.message;
+        btn.disabled = false; btn.textContent = 'Simpan Pengguna';
+      });
+    };
+  }
+
   function renderPengaturan(ctx) {
+    var isOwner = w.Sesi.me && w.Sesi.me.role === 'Owner';
+    var defaultTab = (ctx.q && ctx.q.tab) || (isOwner ? 'profil' : 'users');
+    if (!isOwner) defaultTab = 'users';
+
+    var tabsHtml = isOwner
+      ? '  <button class="tab-btn" data-pt="profil">Profil Bengkel</button>' +
+        '  <button class="tab-btn" data-pt="gmail">Login Gmail (OAuth)</button>' +
+        '  <button class="tab-btn" data-pt="jasa">Master Jasa</button>' +
+        '  <button class="tab-btn" data-pt="users">Akun Pengguna</button>' +
+        '  <button class="tab-btn" data-pt="migrasi">Migrasi Database</button>' +
+        '  <button class="tab-btn" data-pt="audit">Audit Log</button>'
+      : '  <button class="tab-btn" data-pt="users">Akun Pengguna</button>';
+
     ctx.el.innerHTML =
-      '<div class="page-head"><div><h1>Pengaturan Bengkel & Sistem</h1><p>Profil bengkel, tarif jasa & komisi, akun pengguna, migrasi database, & audit log.</p></div></div>' +
-      '<div class="tabs">' +
-      '  <button class="tab-btn active" data-pt="profil">Profil Bengkel</button>' +
-      '  <button class="tab-btn" data-pt="jasa">Master Jasa</button>' +
-      '  <button class="tab-btn" data-pt="users">Akun Pengguna</button>' +
-      '  <button class="tab-btn" data-pt="migrasi">Migrasi Database</button>' +
-      '  <button class="tab-btn" data-pt="audit">Audit Log</button>' +
-      '</div><div id="pgBody"></div>';
+      '<div class="page-head"><div><h1>Pengaturan Bengkel & Sistem</h1><p>' +
+      (isOwner ? 'Profil bengkel, login Gmail OAuth, tarif jasa & komisi, akun pengguna, migrasi database, & audit log.' : 'Kelola dan edit akun pengguna (Admin & Mekanik) serta tautkan email Gmail untuk login.') +
+      '</p></div></div>' +
+      '<div class="tabs">' + tabsHtml + '</div><div id="pgBody"></div>';
     var box = ctx.el.querySelector('#pgBody');
 
     function show(tab) {
+      ctx.el.querySelectorAll('[data-pt]').forEach(function (x) {
+        x.classList.toggle('active', x.getAttribute('data-pt') === tab);
+      });
       if (tab === 'profil') {
         w.Q('pengaturan.get', {}, { paksa: true }).then(function (c) {
           box.innerHTML = '<div class="card" style="display:grid;gap:12px;max-width:720px;">' +
@@ -662,6 +749,40 @@
             }).then(function () { toast('Pengaturan bengkel disimpan'); });
           };
         });
+      } else if (tab === 'gmail') {
+        w.Q('auth.config', {}, { paksa: true }).then(function (cfg) {
+          var origin = window.location.origin;
+          box.innerHTML = '<div class="card" style="display:grid;gap:14px;max-width:720px;">' +
+            '<h3>Pengaturan Login Gmail (Google Identity Services)</h3>' +
+            '<p class="muted" style="margin:0;font-size:13.5px;">Izinkan Owner, Admin/Kasir, dan Mekanik masuk ke dashboard menggunakan akun Gmail masing-masing yang sudah didaftarkan di tab <b>Akun Pengguna</b>.</p>' +
+            '<div class="field"><label>Authorized JavaScript Origin (tambahkan di Google Cloud Console)</label>' +
+            '  <div class="row"><input class="input" readonly value="' + esc(origin) + '" style="flex:1;"><button type="button" class="btn sm navy" id="gmCopyOrg">Salin Origin</button></div></div>' +
+            '<div class="field"><label>Google OAuth Client ID (disimpan di Script Properties)</label>' +
+            '  <input class="input" id="gmCid" value="' + esc((cfg && cfg.googleClientId) || '') + '" placeholder="1234567890-abc...apps.googleusercontent.com" spellcheck="false"></div>' +
+            '<div class="alert-strip info"><span>Status: ' + ((cfg && cfg.googleClientId) ? 'AKTIF — tombol Masuk dengan Gmail tampil di halaman login.' : 'Belum aktif — isi Client ID untuk menampilkan tombol Masuk dengan Gmail.') + '</span></div>' +
+            '<div class="row">' +
+            '  <button class="btn primary pill" id="gmSave">Simpan Client ID</button>' +
+            ((cfg && cfg.googleClientId) ? '  <button class="btn danger sm" id="gmDel">Nonaktifkan Gmail</button>' : '') +
+            '</div></div>';
+          box.querySelector('#gmCopyOrg').onclick = function () {
+            if (navigator.clipboard) navigator.clipboard.writeText(origin).then(function () { toast('Origin disalin: ' + origin, 'ok'); });
+          };
+          box.querySelector('#gmSave').onclick = function () {
+            var cid = box.querySelector('#gmCid').value.trim();
+            w.T('auth.saveGoogleClientId', { clientId: cid }).then(function () {
+              toast('GOOGLE_CLIENT_ID berhasil disimpan!', 'ok');
+              show('gmail');
+            }).catch(function (e) { toast(e.message, 'err'); });
+          };
+          var btnDel = box.querySelector('#gmDel');
+          if (btnDel) btnDel.onclick = function () {
+            if (!confirm('Nonaktifkan login Gmail?')) return;
+            w.T('auth.saveGoogleClientId', { clientId: '__HAPUS__' }).then(function () {
+              toast('Login Gmail dinonaktifkan.', 'warn');
+              show('gmail');
+            });
+          };
+        });
       } else if (tab === 'jasa') {
         w.Q('jasa.list', {}, { paksa: true }).then(function (r) {
           box.innerHTML = '<div class="card"><div class="card-h"><h3>Master Jasa & Komisi Mekanik</h3><button class="btn sm primary" id="jsAdd">+ Tambah Jasa</button></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nama Jasa</th><th>Kategori</th><th class="text-right">Tarif</th><th class="text-right">Komisi %</th></tr></thead><tbody>' +
@@ -674,16 +795,28 @@
         });
       } else if (tab === 'users') {
         w.Q('users.list', {}, { paksa: true }).then(function (r) {
-          box.innerHTML = '<div class="card"><div class="card-h"><h3>Manajemen Akun Pengguna</h3><button class="btn sm primary" id="usAdd">+ Tambah Akun</button></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Username</th><th>Nama</th><th>Peran</th><th class="text-right">Gaji Pokok</th><th>Status</th></tr></thead><tbody>' +
-            (r.rows || []).map(function (u) { return '<tr><td><b>' + esc(u.username) + '</b></td><td>' + esc(u.nama) + '</td><td><span class="badge no-dot st-dikerjakan">' + esc(u.role) + '</span></td><td class="text-right tabular">' + rp(u.gaji_pokok) + '</td><td><span class="badge ' + (u.aktif ? 'st-selesai' : 'st-merah') + '">' + (u.aktif ? 'Aktif' : 'Nonaktif') + '</span></td></tr>'; }).join('') + '</tbody></table></div></div>';
+          var users = (r && r.rows) || [];
+          box.innerHTML = '<div class="card"><div class="card-h"><div><h3>Manajemen Akun Pengguna</h3><small class="muted">Isi kolom Email Gmail agar pengguna dapat masuk menggunakan akun Gmail.</small></div><button class="btn sm primary pill" id="usAdd">' + w.ikon('plus', 15) + ' Tambah Akun</button></div>' +
+            '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Username</th><th>Nama</th><th>Email Gmail</th><th>No. WA</th><th>Peran</th><th class="text-right">Gaji Pokok</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+            users.map(function (u) {
+              var canEdit = isOwner || u.role !== 'Owner';
+              return '<tr><td><b>' + esc(u.username) + '</b></td><td>' + esc(u.nama) + '</td>' +
+                '<td>' + (u.email ? esc(u.email) : '<span class="muted">-</span>') + '</td>' +
+                '<td class="tabular">' + esc(u.no_wa || '-') + '</td>' +
+                '<td><span class="badge no-dot ' + (u.role === 'Owner' ? 'st-dibayar' : u.role === 'Admin' ? 'st-dikerjakan' : 'st-menunggu') + '">' + esc(u.role) + '</span></td>' +
+                '<td class="text-right tabular">' + rp(u.gaji_pokok) + '</td>' +
+                '<td><span class="badge ' + (u.aktif ? 'st-selesai' : 'st-merah') + '">' + (u.aktif ? 'Aktif' : 'Nonaktif') + '</span></td>' +
+                '<td>' + (canEdit ? '<button class="btn sm" data-edit-user="' + esc(u.id_user) + '">' + w.ikon('edit', 14) + ' Edit</button>' : '<span class="muted" style="font-size:12px;">Terkunci</span>') + '</td></tr>';
+            }).join('') + '</tbody></table></div></div>';
           box.querySelector('#usAdd').onclick = function () {
-            var un = prompt('Username (huruf kecil tanpa spasi):'); if (!un) return;
-            var nm = prompt('Nama Lengkap:'); if (!nm) return;
-            var rl = prompt('Peran (Owner / Admin / Mekanik):', 'Mekanik');
-            w.T('users.save', { username: un, nama: nm, role: rl }).then(function (res) {
-              toast('Akun dibuat! Sandi sementara: ' + (res.sandiSementara || '(sesuai input)'), 'ok'); show('users');
-            }).catch(function (e) { toast(e.message, 'err'); });
+            openUserModal(null, isOwner, function () { show('users'); });
           };
+          box.querySelectorAll('[data-edit-user]').forEach(function (btn) {
+            btn.onclick = function () {
+              var target = users.find(function (x) { return x.id_user === btn.getAttribute('data-edit-user'); });
+              if (target) openUserModal(target, isOwner, function () { show('users'); });
+            };
+          });
         });
       } else if (tab === 'migrasi') {
         box.innerHTML = '<div class="card" style="display:grid;gap:12px;max-width:720px;">' +
@@ -713,9 +846,9 @@
     }
 
     ctx.el.querySelectorAll('[data-pt]').forEach(function (b) {
-      b.onclick = function () { ctx.el.querySelectorAll('[data-pt]').forEach(function (x) { x.classList.toggle('active', x === b); }); show(b.getAttribute('data-pt')); };
+      b.onclick = function () { show(b.getAttribute('data-pt')); };
     });
-    show('profil');
+    show(defaultTab);
   }
 
   w.ViewsBengkel = {

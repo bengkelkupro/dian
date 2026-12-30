@@ -2,24 +2,24 @@
  * sw.js — Service Worker BengkelKu Pro
  * Aset statis cache-first + segarkan latar; API GAS TIDAK PERNAH di-cache SW (gas-scale-turbo2 §4.7).
  */
-var SW_CACHE = 'bengkelku-pro-v1.0.0';
+var SW_CACHE = 'bengkelku-pro-v1.1.0';
 var ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css?v=1.0.0',
-  './css/modules.css?v=1.0.0',
-  './js/config.js?v=1.0.0',
-  './js/ikon.js?v=1.0.0',
-  './js/turbo.js?v=1.0.0',
-  './js/charts.js?v=1.0.0',
-  './js/struk-engine.js?v=1.0.0',
-  './js/struk-printer.js?v=1.0.0',
-  './js/struk-ui.js?v=1.0.0',
-  './js/views-publik.js?v=1.0.0',
-  './js/views-bengkel.js?v=1.0.0',
-  './js/views-notif-crm.js?v=1.0.0',
-  './js/app.js?v=1.0.0'
+  './css/style.css?v=1.1.0',
+  './css/modules.css?v=1.1.0',
+  './js/config.js?v=1.1.0',
+  './js/ikon.js?v=1.1.0',
+  './js/turbo.js?v=1.1.0',
+  './js/charts.js?v=1.1.0',
+  './js/struk-engine.js?v=1.1.0',
+  './js/struk-printer.js?v=1.1.0',
+  './js/struk-ui.js?v=1.1.0',
+  './js/views-publik.js?v=1.1.0',
+  './js/views-bengkel.js?v=1.1.0',
+  './js/views-notif-crm.js?v=1.1.0',
+  './js/app.js?v=1.1.0'
 ];
 
 self.addEventListener('install', function (e) {

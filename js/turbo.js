@@ -32,7 +32,7 @@
   /* Daftar aksi BACA yang aman digabung dalam batch & diulang otomatis */
   var BACA = {};
   ('public.config public.services public.bookingSlots public.cekStatus verifikasi ' +
-   'auth.boot dash.data booking.list pelanggan.list kendaraan.riwayat ' +
+   'auth.config auth.boot dash.data booking.list pelanggan.list kendaraan.riwayat ' +
    'spk.list spk.detail mekanik.list part.list part.mutasiList kasir.list ' +
    'reminder.list keuangan.report pengeluaran.list gaji.list jasa.list ' +
    'users.list pengaturan.get audit.list notif.config notif.queue ' +

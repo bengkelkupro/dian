@@ -23,7 +23,24 @@
       }
       return { path: path, q: q };
     },
-    go: function (hash) { window.location.hash = hash; },
+    go: function (hash) {
+      var targetId = String(hash || '').replace(/^#\/?/, '').split(/[?\/]/)[0];
+      if (!w.Sesi.token || !ROUTES[targetId]) { window.location.hash = hash; return; }
+      var homeId = (w.Sesi.me && w.Sesi.me.role === 'Mekanik') ? 'tugas' : 'dashboard';
+      if (window.history && window.history.pushState) {
+        if (targetId === homeId) {
+          window.history.replaceState({ bkBase: true }, '', '#/' + homeId);
+        } else if (this.aktif === homeId) {
+          window.history.pushState({ bkPage: targetId }, '', hash);
+        } else {
+          window.history.replaceState({ bkPage: targetId }, '', hash);
+        }
+        this._anchored = true;
+        this.tampilkan(false);
+      } else {
+        window.location.hash = hash;
+      }
+    },
     segarkanDiam: w.debounce(function () {
       if (Router.curFn && w.Sesi.token) Router.tampilkan(true);
     }, 120),
@@ -52,8 +69,27 @@
       if (!document.getElementById('isi')) App.gambarShell();
 
       var routeId = info.path;
-      if (!ROUTES[routeId]) routeId = w.Sesi.me.role === 'Mekanik' ? 'tugas' : 'dashboard';
+      var homeId = (w.Sesi.me && w.Sesi.me.role === 'Mekanik') ? 'tugas' : 'dashboard';
+      if (!ROUTES[routeId]) routeId = homeId;
       this.aktif = routeId;
+
+      /* Revisi #3: Saat tombol Kembali (browser/HP maupun UI) ditekan pada menu apa pun → kembali ke Dashboard */
+      if (routeId !== homeId && window.history && window.history.replaceState) {
+        var curHash = '#/' + routeId + (Object.keys(info.q).length ? '?' + Object.keys(info.q).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(info.q[k]); }).join('&') : '');
+        if (!this._anchored) {
+          window.history.replaceState({ bkBase: true }, '', '#/' + homeId);
+          window.history.pushState({ bkPage: routeId }, '', curHash);
+          this._anchored = true;
+        } else if (this._lastRoute && this._lastRoute !== homeId && this._lastRoute !== routeId) {
+          window.history.replaceState({ bkPage: routeId }, '', curHash);
+        }
+      } else if (routeId === homeId) {
+        this._anchored = true;
+      }
+      this._lastRoute = routeId;
+
+      var backBtn = document.getElementById('btnBack');
+      if (backBtn) backBtn.style.display = (routeId === homeId) ? 'none' : 'inline-flex';
 
       /* Highlight active nav */
       document.querySelectorAll('.nav-item, .bnav-item').forEach(function (a) {
@@ -134,9 +170,17 @@
     },
     masukShell: function (boot) {
       this.terapkanBoot(boot);
-      var target = boot.me.role === 'Mekanik' ? '#/tugas' : '#/dashboard';
-      if (window.location.hash === target) Router.tampilkan();
-      else window.location.hash = target;
+      var homeHash = boot.me.role === 'Mekanik' ? '#/tugas' : '#/dashboard';
+      Router._anchored = true;
+      Router._lastRoute = boot.me.role === 'Mekanik' ? 'tugas' : 'dashboard';
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({ bkBase: true }, '', homeHash);
+        Router.tampilkan();
+      } else if (window.location.hash === homeHash) {
+        Router.tampilkan();
+      } else {
+        window.location.hash = homeHash;
+      }
       /* Idle prefetch 5 menu teratas peran */
       var pref = (boot.menu || []).slice(0, 5).reduce(function (acc, m) {
         var r = ROUTES[m.id];
@@ -170,6 +214,7 @@
         '  <div class="main-col">' +
         '    <header class="topbar">' +
         '      <button class="icon-btn burger-btn" id="burgerBtn">' + w.ikon('menu', 18) + '</button>' +
+        '      <button class="btn sm ghost" id="btnBack" title="Kembali ke Dashboard" style="display:none;padding:0 10px;">' + w.ikon('arrowLeft', 18) + '<span>Kembali</span></button>' +
         '      <div class="topbar-title" id="topbarTitle">Dashboard</div>' +
         (me.role !== 'Mekanik' ? '<form class="topbar-search" id="globalSearch">' + w.ikon('search', 16, 'muted') + '<input id="gsInput" placeholder="Cari Nopol / SPK..."></form>' : '') +
         '      <div class="topbar-actions">' +
@@ -188,8 +233,20 @@
         '</div>';
 
       document.getElementById('burgerBtn').onclick = function () { document.getElementById('sidebar').classList.toggle('open'); };
+      document.getElementById('btnBack').onclick = function () {
+        var homeHash = (w.Sesi.me && w.Sesi.me.role === 'Mekanik') ? '#/tugas' : '#/dashboard';
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState({ bkBase: true }, '', homeHash);
+          Router._anchored = true;
+          Router.tampilkan(false);
+        } else {
+          window.location.hash = homeHash;
+        }
+      };
       document.getElementById('btnLogout').onclick = function () {
         w.T('auth.logout', {}, { diam: true }).catch(function () {});
+        Router._anchored = false;
+        Router._lastRoute = '';
         w.Sesi.hapus();
         window.location.hash = '#/login';
       };
@@ -218,6 +275,38 @@
       var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
     }
   };
+
+  /* Intercept klik tautan internal agar tombol Back browser/HP selalu kembali ke Dashboard */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#/"]');
+    if (!a || !w.Sesi.token || a.target === '_blank') return;
+    var href = a.getAttribute('href');
+    var targetId = href.slice(2).split(/[?\/]/)[0];
+    if (!ROUTES[targetId]) return;
+    var homeId = (w.Sesi.me && w.Sesi.me.role === 'Mekanik') ? 'tugas' : 'dashboard';
+    e.preventDefault();
+    if (targetId === homeId) {
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({ bkBase: true }, '', '#/' + homeId);
+        Router._anchored = true;
+        Router.tampilkan(false);
+      } else {
+        window.location.hash = '#/' + homeId;
+      }
+      return;
+    }
+    if (window.history && window.history.pushState) {
+      if (Router.aktif === homeId) {
+        window.history.pushState({ bkPage: targetId }, '', href);
+      } else {
+        window.history.replaceState({ bkPage: targetId }, '', href);
+      }
+      Router._anchored = true;
+      Router.tampilkan(false);
+    } else {
+      window.location.hash = href;
+    }
+  });
 
   /* Delegasi klik tema global */
   document.addEventListener('click', function (e) {
@@ -269,7 +358,18 @@
     navigator.serviceWorker.register('./sw.js').catch(function () {});
   }
 
+  /* Paksa event popstate di area internal kembali ke Dashboard bila keluar dari sub-menu */
   window.addEventListener('hashchange', function () { Router.tampilkan(false); });
+  window.addEventListener('popstate', function () {
+    if (!w.Sesi.token) return;
+    var info = Router.parseHash();
+    if (info.path === 'home' || info.path === 'login' || info.path === 'cek-status' || info.path.indexOf('v/') === 0) return;
+    var homeId = (w.Sesi.me && w.Sesi.me.role === 'Mekanik') ? 'tugas' : 'dashboard';
+    if (Router.aktif && Router.aktif !== homeId && info.path !== homeId && ROUTES[info.path]) {
+      window.history.replaceState({ bkBase: true }, '', '#/' + homeId);
+      Router.tampilkan(false);
+    }
+  });
 
   var bootLama = w.Sesi.bootTersimpan();
   if (w.Sesi.token && bootLama) {

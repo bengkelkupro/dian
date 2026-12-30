@@ -56,8 +56,17 @@
       '    <h1>BengkelKu <span>Pro</span></h1>' +
       '    <p style="margin:0;color:#94A3B8;font-size:13.5px;">Sistem Manajemen Bengkel Mobil Terpadu</p>' +
       '  </div>' +
+      '  <div id="gLoginWrap" style="display:grid;gap:8px;justify-items:center;">' +
+      '    <div id="gBtnHost" style="min-height:44px;display:flex;align-items:center;justify-content:center;width:100%;"></div>' +
+      '    <small id="gHint" style="color:#94A3B8;font-size:12px;text-align:center;">Masuk cepat dengan akun Gmail yang terdaftar.</small>' +
+      '  </div>' +
+      '  <div style="display:flex;align-items:center;gap:10px;color:#64748B;font-size:12px;">' +
+      '    <span style="flex:1;height:1px;background:rgba(255,255,255,0.12);"></span>' +
+      '    <span>atau username &amp; sandi</span>' +
+      '    <span style="flex:1;height:1px;background:rgba(255,255,255,0.12);"></span>' +
+      '  </div>' +
       '  <form id="loginForm" style="display:grid;gap:12px;">' +
-      '    <div class="field"><label style="color:#CBD5E1;">Username</label><input class="input" id="lgUser" placeholder="owner / admin / budi" required autocomplete="username"></div>' +
+      '    <div class="field"><label style="color:#CBD5E1;">Username</label><input class="input" id="lgUser" placeholder="owner / admin / budi / darurat" required autocomplete="username"></div>' +
       '    <div class="field"><label style="color:#CBD5E1;">Kata Sandi</label><input class="input" id="lgPass" type="password" placeholder="Masukkan kata sandi" required autocomplete="current-password"></div>' +
       '    <div id="lgErr" class="err-msg"></div>' +
       '    <button class="btn primary lg pill block" type="submit" id="lgBtn">Masuk ke Sistem ' + w.ikon('arrowRight', 18) + '</button>' +
@@ -68,12 +77,83 @@
       '  </div>' +
       '</div></div>';
 
+    var err = root.querySelector('#lgErr');
+    var gHost = root.querySelector('#gBtnHost');
+    var gHint = root.querySelector('#gHint');
+
+    function selesaiLogin(res) {
+      w.Sesi.simpan(res.data.token, res.data.me);
+      var bootRes = res.sesudah && res.sesudah[0];
+      if (bootRes && bootRes.ok) {
+        w.App.masukShell(bootRes.data);
+      } else {
+        w.T('auth.boot', {}).then(function (b) { w.App.masukShell(b); });
+      }
+    }
+
+    function onGoogleCredential(resp) {
+      if (!resp || !resp.credential) return;
+      err.textContent = '';
+      if (gHint) gHint.textContent = 'Memverifikasi akun Gmail...';
+      w.Data.hapusSemua();
+      w.T('auth.google', { idToken: resp.credential }, {
+        lengkap: true,
+        sesudah: [['auth.boot', {}]]
+      }).then(selesaiLogin).catch(function (ex) {
+        err.textContent = ex.message;
+        if (gHint) gHint.textContent = 'Masuk cepat dengan akun Gmail yang terdaftar.';
+      });
+    }
+
+    function initGis(clientId, retry) {
+      retry = retry || 0;
+      if (!gHost || !document.body.contains(gHost)) return;
+      if (w.google && w.google.accounts && w.google.accounts.id) {
+        try {
+          w.google.accounts.id.initialize({
+            client_id: clientId,
+            callback: onGoogleCredential,
+            auto_select: false,
+            cancel_on_tap_outside: true
+          });
+          gHost.innerHTML = '';
+          w.google.accounts.id.renderButton(gHost, {
+            type: 'standard',
+            theme: 'filled_blue',
+            size: 'large',
+            text: 'signin_with',
+            shape: 'pill',
+            width: Math.min(340, Math.max(240, gHost.clientWidth || 320)),
+            logo_alignment: 'left'
+          });
+        } catch (ex) {
+          gHost.innerHTML = '<small style="color:#FCA5A5;">Gagal memuat tombol Gmail: ' + esc(ex.message) + '</small>';
+        }
+      } else if (retry < 15) {
+        setTimeout(function () { initGis(clientId, retry + 1); }, 350);
+      } else {
+        gHost.innerHTML = '<div class="alert-strip warn" style="width:100%;justify-content:center;font-size:12px;">Skrip Google Sign-In tidak dapat dimuat (cek koneksi internet).</div>';
+      }
+    }
+
+    w.Q('auth.config', {}, { ttl: 60000 }).then(function (cfg) {
+      var cid = (cfg && cfg.googleClientId) || '';
+      if (!gHost || !document.body.contains(gHost)) return;
+      if (!cid) {
+        gHost.innerHTML = '<button type="button" class="btn pill block" disabled style="background:#1E293B;border-color:#334155;color:#94A3B8;cursor:not-allowed;">Masuk dengan Gmail (Belum Diaktifkan Owner)</button>';
+        if (gHint) gHint.innerHTML = 'Owner: aktifkan login Gmail lewat menu <b>Pengaturan → Login Gmail</b>.';
+        return;
+      }
+      initGis(cid, 0);
+    }).catch(function () {
+      if (gHint) gHint.textContent = 'Gunakan username & kata sandi jika koneksi Google belum siap.';
+    });
+
     root.querySelector('#loginForm').onsubmit = function (e) {
       e.preventDefault();
       var u = root.querySelector('#lgUser').value.trim();
       var p = root.querySelector('#lgPass').value;
       var btn = root.querySelector('#lgBtn');
-      var err = root.querySelector('#lgErr');
       err.textContent = '';
       btn.disabled = true; btn.textContent = 'Memeriksa akun...';
       w.Data.hapusSemua();
@@ -81,15 +161,7 @@
       w.T('auth.login', { username: u, password: p }, {
         lengkap: true,
         sesudah: [['auth.boot', {}]]
-      }).then(function (res) {
-        w.Sesi.simpan(res.data.token, res.data.me);
-        var bootRes = res.sesudah && res.sesudah[0];
-        if (bootRes && bootRes.ok) {
-          w.App.masukShell(bootRes.data);
-        } else {
-          w.T('auth.boot', {}).then(function (b) { w.App.masukShell(b); });
-        }
-      }).catch(function (ex) {
+      }).then(selesaiLogin).catch(function (ex) {
         err.textContent = ex.message;
         btn.disabled = false;
         btn.innerHTML = 'Masuk ke Sistem ' + w.ikon('arrowRight', 18);
