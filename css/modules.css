@@ -1,0 +1,130 @@
+/* =====================================================================
+ * modules.css — Styling Modul WA/CRM, Struk/Resi Thermal, & Grafik SVG
+ * ===================================================================== */
+
+/* Switch Toggle (Notifikasi WA & Email) */
+.switch {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; font-weight: 600; font-size: 13.5px;
+}
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.switch .slider {
+  width: 46px; height: 26px; border-radius: 999px; background: var(--border);
+  position: relative; transition: background 0.18s; flex-shrink: 0;
+}
+.switch .slider::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+  border-radius: 50%; background: #fff; transition: transform 0.18s; box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+.switch input:checked + .slider { background: #16A34A; }
+.switch input:checked + .slider::after { transform: translateX(20px); }
+.switch input:disabled + .slider { opacity: 0.45; }
+
+/* Segmented Batch Selector 10 / 20 / 50 */
+.seg-batch { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.seg-batch button {
+  padding: 0 18px; height: 40px; border: 0; background: var(--surface-2); color: var(--muted);
+  font-weight: 700; cursor: pointer; border-right: 1px solid var(--border);
+}
+.seg-batch button:last-child { border-right: 0; }
+.seg-batch button.active { background: var(--accent); color: #fff; }
+
+/* WA Detection Badges */
+.wa-badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+  border-radius: 999px; font-size: 11px; font-weight: 700;
+}
+.wa-badge.ya { background: var(--ok-bg); color: var(--ok-ink); }
+.wa-badge.tidak { background: var(--bad-bg); color: var(--bad-ink); }
+.wa-badge.belum { background: var(--gray-bg); color: var(--gray-ink); }
+
+/* WA Bubble Preview */
+.wa-preview {
+  background: #DCF8C6; color: #111B21; border-radius: 12px 12px 12px 2px;
+  padding: 12px 14px; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.12); max-width: 100%; overflow-wrap: anywhere;
+}
+.wa-bar { height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
+.wa-bar i { display: block; height: 100%; background: linear-gradient(90deg, #16A34A, #22C55E); transition: width 0.3s; }
+
+/* SVG Charts */
+.chart-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.chart-bar-lbl { font-size: 11px; fill: var(--muted); }
+.chart-val-lbl { font-size: 11px; fill: var(--ink); font-weight: 700; }
+
+/* Struk & Resi Thermal Kit (selalu kertas putih kontras tinggi agar = hasil cetak) */
+.sk-modal-grid { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 18px; align-items: start; }
+.sk-paper-stage {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px;
+  padding: 18px; display: flex; justify-content: center; overflow-x: auto; max-height: 70vh; overflow-y: auto;
+}
+.paper {
+  color-scheme: light;
+  background: #FFFFFF !important; color: #000000 !important;
+  font-family: 'Courier New', ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12.5px; line-height: 1.35; padding: 14px 12px;
+  box-shadow: 0 8px 26px rgba(0,0,0,0.22); border-radius: 4px;
+  white-space: pre; flex-shrink: 0;
+}
+.paper.mm58 { width: 256px; }
+.paper.mm80 { width: 376px; }
+.paper .sk-line { min-height: 1.25em; }
+.paper .sk-c { text-align: center; }
+.paper .sk-r { text-align: right; }
+.paper .sk-b { font-weight: 700; }
+.paper .sk-2 { font-size: 18px; font-weight: 800; line-height: 1.2; }
+.paper .sk-h { font-size: 16px; line-height: 1.25; }
+.paper .sk-box { background: #000; color: #fff; font-weight: 700; padding: 3px 6px; margin: 4px 0; text-align: center; }
+.paper .sk-qr { text-align: center; margin: 8px 0; }
+.paper .sk-qr img, .paper .sk-qr canvas { display: inline-block; max-width: 150px; height: auto; }
+.paper .sk-bar { text-align: center; margin: 6px 0; }
+.paper .sk-bar img, .paper .sk-bar canvas { display: inline-block; max-width: 100%; height: auto; }
+.paper .sk-logo { text-align: center; margin-bottom: 6px; }
+.paper .sk-logo img { max-width: 120px; max-height: 54px; object-fit: contain; }
+.paper .sk-cut { border-top: 2px dashed #666; margin: 10px 0; text-align: center; font-size: 10px; color: #555; }
+
+.sk-editor-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.sk-textarea {
+  width: 100%; min-height: 360px; font-family: 'JetBrains Mono', 'Courier New', monospace;
+  font-size: 12.5px; line-height: 1.5; padding: 12px; border-radius: 12px;
+  border: 1px solid var(--border); background: #0B1526; color: #E2E8F0; resize: vertical;
+}
+.sk-tag-chip {
+  display: inline-block; font-family: monospace; font-size: 11px; padding: 3px 7px;
+  border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border);
+  cursor: pointer; margin: 2px;
+}
+.sk-tag-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Slot Picker Booking */
+.slot-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.slot-btn {
+  min-height: 48px; border-radius: 10px; border: 1.5px solid var(--border);
+  background: var(--surface-2); color: var(--ink); font-weight: 700; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+}
+.slot-btn small { font-size: 10.5px; font-weight: 500; color: var(--muted); }
+.slot-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.slot-btn.active small { color: rgba(255,255,255,0.88); }
+.slot-btn[disabled] { opacity: 0.4; cursor: not-allowed; }
+
+/* Kasir Split View */
+.kasir-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
+.method-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.method-seg button {
+  height: 46px; border-radius: 10px; border: 1.5px solid var(--border);
+  background: var(--surface-2); font-weight: 700; cursor: pointer;
+}
+.method-seg button.active { background: var(--primary); border-color: var(--accent); color: #fff; }
+
+/* Print helper */
+.print-only { display: none; }
+@media (max-width: 900px) {
+  .sk-modal-grid, .sk-editor-grid, .kasir-grid { grid-template-columns: minmax(0, 1fr); }
+  .slot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media print {
+  .no-print, .sidebar, .topbar, .bottom-nav, #toastWrap { display: none !important; }
+  .print-only { display: block !important; }
+  body { background: #fff !important; color: #000 !important; }
+  .card { box-shadow: none !important; border: 1px solid #ccc !important; }
+}
